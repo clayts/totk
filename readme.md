@@ -1,17 +1,34 @@
 # TotK
 
-Builds [TotK Recomp](https://github.com/valentderah/totk-pc-recomp) from your own
-game files, and plays it.
+[TotK Recomp](https://github.com/valentderah/totk-pc-recomp) as a Nix package,
+built from your own game files the first time it starts.
 
-## Build
+## Install
 
-`nix run . -- <base game> <update> <prod.keys>`
+Add this to the flake's inputs:
 
-This builds in `~/.local/share/totk`, and needs about 36 GB of free space, 20 GB
-once built. If it stops, run it again to carry on.
+```nix
+totk = {
+  url = "git+ssh://git@github.com/clayts/totk";
+  inputs.nixpkgs.follows = "nixpkgs";
+};
+```
 
-## Play
+and `inputs.totk.packages.x86_64-linux.default` to `home.packages` or
+`environment.systemPackages`. Or try it with `nix run`.
 
-`nix run .#play`
+## Use
 
-Saves, settings, mods, logs and caches are in `~/.config/totk`.
+1. Put the base game, its update and `prod.keys` in `~/.local/share/totk-files`,
+   with no other game files. The larger game file is taken as the base game.
+2. Start Tears of the Kingdom from the apps, or run `totk`.
+
+The first start builds the game, which needs about 36 GB of free space. If it's
+cancelled or fails, the next start carries on from there. Later starts go straight
+to the game, until this package has a newer TotK Recomp to rebuild it with.
+
+| Folder                      | Holds                                                     |
+| --------------------------- | --------------------------------------------------------- |
+| `~/.local/share/totk-files` | The game files, only needed to build                      |
+| `~/.local/share/totk`       | The built game, about 20 GB, which playing doesn't change |
+| `~/.config/totk`            | Saves, settings, mods, logs and caches                    |
