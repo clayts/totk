@@ -1,8 +1,8 @@
 : "${installer:?}" "${version:?}" "${build:?}" # Set by runtimeEnv in package.nix
 
-share="${XDG_DATA_HOME:-$HOME/.local/share}"
-files="$share/totk-files"                       # The game files to build from
-game="$share/totk"                              # The built game, which playing doesn't change
+share="${XDG_DATA_HOME:-$HOME/.local/share}/totk"
+source="$share/source"                          # The game files to build from
+game="$share/build"                             # The built game, which playing doesn't change
 data="${XDG_CONFIG_HOME:-$HOME/.config}/totk"   # Saves, settings, mods, logs and caches
 
 fail() {
@@ -17,18 +17,18 @@ build_game() {
     flock --nonblock "$lock" || fail "The game is already being built."
 
     shopt -s nullglob nocaseglob
-    dumps=("$files"/*.nsp "$files"/*.nsz "$files"/*.xci "$files"/*.xcz)
+    dumps=("$source"/*.nsp "$source"/*.nsz "$source"/*.xci "$source"/*.xcz)
     shopt -u nullglob nocaseglob
-    if [[ ${#dumps[@]} -eq 2 && -e $files/prod.keys ]]; then
+    if [[ ${#dumps[@]} -eq 2 && -e $source/prod.keys ]]; then
         # The update is far smaller than the game
         if (($(stat -Lc %s "${dumps[0]}") < $(stat -Lc %s "${dumps[1]}"))); then
             dumps=("${dumps[1]}" "${dumps[0]}")
         fi
-        inputs=(--base "${dumps[0]}" --update "${dumps[1]}" --keys "$files/prod.keys")
+        inputs=(--base "${dumps[0]}" --update "${dumps[1]}" --keys "$source/prod.keys")
     elif [[ ! -e $game/build-cache/rebuild.txt ]]; then
         # Not needed to rebuild a finished game with a newer TotK Recomp
-        mkdir -p "$files"
-        fail "To build the game, put these in $files, then start it again:
+        mkdir -p "$source"
+        fail "To build the game, put these in $source, then start it again:
 
 - the base game (NSP, XCI, NSZ or XCZ)
 - its 1.1.0, 1.2.1 or 1.4.3 update
