@@ -26,9 +26,8 @@ the base game, its update and `prod.keys`, then builds the game, which needs abo
 there.
 
 Later starts go straight to the game, until this package has a newer TotK Recomp to
-rebuild it with. The game files are only needed to build, so can go anywhere.
+update it with, which keeps saves, settings and mods. The game files are only needed
+to build, so can go anywhere.
 
-| Folder                | Holds                                                     |
-| --------------------- | --------------------------------------------------------- |
-| `~/.local/share/totk` | The built game, about 20 GB, which playing doesn't change |
-| `~/.config/totk`      | Saves, settings, mods, logs and caches                    |
+Everything is in `~/.local/share/totk`, about 20 GB: saves are in `profile`, mods go in
+`mods`, and settings are in `totk.ini`.
