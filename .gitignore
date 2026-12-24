@@ -1,0 +1,6 @@
+# Never commit the game or its keys
+*.nsp
+*.nsz
+*.xci
+*.xcz
+*.keys
