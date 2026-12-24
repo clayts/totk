@@ -20,16 +20,15 @@ and `inputs.totk.packages.x86_64-linux.default` to `home.packages` or
 
 ## Use
 
-1. Put the base game, its update and `prod.keys` in `~/.local/share/totk/source`,
-   with no other game files. The larger game file is taken as the base game.
-2. Start Tears of the Kingdom from the apps, or run `totk`.
+Start Tears of the Kingdom from the apps, or run `totk`. The first start asks for
+the base game, its update and `prod.keys`, then builds the game, which needs about
+36 GB of free space. If it's cancelled or fails, the next start carries on from
+there.
 
-The first start builds the game, which needs about 36 GB of free space. If it's
-cancelled or fails, the next start carries on from there. Later starts go straight
-to the game, until this package has a newer TotK Recomp to rebuild it with.
+Later starts go straight to the game, until this package has a newer TotK Recomp to
+rebuild it with. The game files are only needed to build, so can go anywhere.
 
-| Folder                       | Holds                                                     |
-| ---------------------------- | --------------------------------------------------------- |
-| `~/.local/share/totk/source` | The game files, only needed to build                      |
-| `~/.local/share/totk/build`  | The built game, about 20 GB, which playing doesn't change |
-| `~/.config/totk`             | Saves, settings, mods, logs and caches                    |
+| Folder                | Holds                                                     |
+| --------------------- | --------------------------------------------------------- |
+| `~/.local/share/totk` | The built game, about 20 GB, which playing doesn't change |
+| `~/.config/totk`      | Saves, settings, mods, logs and caches                    |
