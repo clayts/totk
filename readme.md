@@ -7,12 +7,11 @@ game files, and plays it.
 
 `nix run . -- <base game> <update> <prod.keys>`
 
-This builds in `~/.cache/totk-recomp`, then moves the game to the nix store. Allow
-about 40 GB of free space. If it stops, run it again to carry on.
+This builds in `~/.local/share/totk`, and needs about 36 GB of free space, 20 GB
+once built. If it stops, run it again to carry on.
 
 ## Play
 
 `nix run .#play`
 
-Saves, settings, mods, logs and caches are in `~/.config/totk`. So is `game`, a
-link to the built game, which keeps it from being garbage collected.
+Saves, settings, mods, logs and caches are in `~/.config/totk`.
