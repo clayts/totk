@@ -2,11 +2,9 @@
   lib,
   appimageTools,
   buildFHSEnv,
-  coreutils,
   fetchurl,
   jq,
   makeDesktopItem,
-  psmisc,
   writeShellApplication,
   # On some Intel graphics the sun's lens flare turns the screen white in random
   # frames at sunset, as its strength, at most 1, comes out as 12.5
@@ -39,12 +37,6 @@ buildFHSEnv (
     pname = "totk";
     inherit version;
     targetPkgs = pkgs: [ pkgs.libdecor ];
-    # The saves are mounted in the build, as the game doesn't accept a link to them
-    extraPreBwrapCmds = ''
-      export game="''${XDG_DATA_HOME:-$HOME/.local/share}/totk"
-      ${coreutils}/bin/mkdir -p "$game"/{build,mods,profile}
-    '';
-    extraBwrapArgs = [ ''--bind "$game/profile" "$game/build/profile"'' ];
     runScript = lib.getExe (writeShellApplication {
       name = "totk";
       runtimeEnv = {
@@ -53,10 +45,7 @@ buildFHSEnv (
       // lib.optionalAttrs (!lensFlare) {
         TOTK_SKIP_VS = "1a385fe0f60375f8,d59bd88ee7ad24ae,7c8080345cf6e5e7";
       };
-      runtimeInputs = [
-        jq
-        psmisc # fuser
-      ];
+      runtimeInputs = [ jq ];
       text = builtins.readFile ./totk.sh;
     });
     extraInstallCommands = ''

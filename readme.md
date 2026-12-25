@@ -34,12 +34,6 @@ Later starts go straight to the game, until this package has a newer TotK Recomp
 update it with, which keeps saves, settings and mods. The game files are only needed
 to build, so can go anywhere.
 
-## Files
-
-Everything is in `~/.local/share/totk`:
-
-- `profile` has the saves.
-- `mods` is where mods go.
-- `totk.ini` has the settings.
-- `build` has everything else, about 20 GB. With the game closed, delete it to build
-  the game again from scratch, which keeps the rest but asks for the game files.
+Everything is in `~/.local/share/totk`, about 20 GB: saves are in `profile`, mods go in
+`mods`, and settings are in `totk.ini`. `totk clean` deletes the rest, so that the next
+start builds the game from scratch.
