@@ -24,10 +24,11 @@ out the sun's lens flare with
 
 ## Use
 
-Start Tears of the Kingdom from the apps, or run `totk`. The first start asks for
-the base game, its update and `prod.keys`, then builds the game, which needs about
-36 GB of free space. If it's cancelled or fails, the next start carries on from
-there.
+Start Tears of the Kingdom from the apps, or run `totk`. The first start opens TotK
+Recomp's own setup: choose the base game, its update and `prod.keys`, leave the
+install folder as it is, and press Start. It builds the game, which needs about 36 GB
+of free space, and then starts it. If it's cancelled or fails, the next start carries
+on from there.
 
 Later starts go straight to the game, until this package has a newer TotK Recomp to
 update it with, which keeps saves, settings and mods. The game files are only needed

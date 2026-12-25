@@ -1,18 +1,13 @@
-: "${installer:?}" "${version:?}" "${build:?}" # Set by runtimeEnv in package.nix
+: "${installer:?}" "${version:?}" # Set by runtimeEnv in package.nix
 
 game="${XDG_DATA_HOME:-$HOME/.local/share}/totk"
-built="$game/build-cache/built-version"
 
-if [[ ! -e $built || $(<"$built") != "$version" ]]; then
-    exec {lock}>"${XDG_RUNTIME_DIR:-/tmp}/totk-build.lock"
-    if ! flock --nonblock "$lock"; then
-        zenity --error --title="Tears of the Kingdom" --text="The game is already being built."
-        exit 1
-    fi
-    mkdir -p "$game"
-    "$installer/python/bin/python3" "$build" "$game"
-    echo "$version" >"$built"
-    exec {lock}>&-
+# The setup writes rebuild.txt when it finishes. The game can update itself, so what's
+# built may be newer than this package.
+built=$(jq -r .release "$game/totk-install.json" 2>/dev/null || true)
+if [[ ! -e $game/build-cache/rebuild.txt ]] || ! printf '%s\n' "$version" "$built" | sort -VC; then
+    # Its window asks for the game files if it needs them, and starts the game when done
+    exec "$installer/AppRun" --self-update "$game"
 fi
 cd "$game"
 exec ./totk "$@"

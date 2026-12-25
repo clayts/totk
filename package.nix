@@ -3,10 +3,9 @@
   appimageTools,
   buildFHSEnv,
   fetchurl,
+  jq,
   makeDesktopItem,
-  util-linux,
   writeShellApplication,
-  zenity,
   # On some Intel graphics the sun's lens flare turns the screen white in random
   # frames at sunset, as its strength, at most 1, comes out as 12.5
   lensFlare ? true,
@@ -42,15 +41,11 @@ buildFHSEnv (
       name = "totk";
       runtimeEnv = {
         inherit installer version;
-        build = ./build.py;
       }
       // lib.optionalAttrs (!lensFlare) {
         TOTK_SKIP_VS = "1a385fe0f60375f8,d59bd88ee7ad24ae,7c8080345cf6e5e7";
       };
-      runtimeInputs = [
-        util-linux # flock
-        zenity
-      ];
+      runtimeInputs = [ jq ];
       text = builtins.readFile ./totk.sh;
     });
     extraInstallCommands = ''
