@@ -9,13 +9,13 @@
   zenity,
 }:
 let
-  version = "0.5.3";
+  version = "0.5.4";
   installer = appimageTools.extract {
     pname = "totk-setup";
     inherit version;
     src = fetchurl {
       url = "https://github.com/valentderah/totk-pc-recomp/releases/download/v${version}/TotK-Setup-${version}-x86_64-pgo.AppImage";
-      hash = "sha256-CxkqCgFPXv6i43cNME8LqvFfe1zwyEiti4KlVi3jYos=";
+      hash = "sha256-42lHk3ptqYPhCxNFn4IDe9XgbtzIDliFdPVZ5GWdFDg=";
     };
   };
   # Named after the game's window, so that the desktop matches them up
