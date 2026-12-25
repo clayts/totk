@@ -13,7 +13,7 @@
  #define MAX_ENTS 48                 // distinct pipeline + texture sets listed per pass
  #define MAX_LUTS 256                // 3D textures and small sampled 8-bit 2D textures dumped per frame
  #define TEX2D_CAP (1u << 20)        // texels of a sampled 2D texture that is dumped
-@@ -54,6 +55,17 @@
+@@ -54,6 +55,18 @@
  static uint64_t last_targets;          // targets_sig of the last render pass; 0 after a dispatch
  static const char *pass_skip;          // why the current pass copies nothing, or NULL
  static volatile int64_t png_bytes, inflight;
@@ -25,13 +25,14 @@
 +#define WHITE_TRIES 120
 +#define WHITE_NS 90000000000ull
 +static int key_on, tries, kept_white, kept_normal;
++static float key_mean;   // of the normal frame kept
 +static uint64_t key_t0;
 +static char key_root[400], key_run[440];
 +static FILE *summary_f;
  static PlatMutex rec_lock = PLAT_MUTEX_INIT, img_lock = PLAT_MUTEX_INIT;
  
  // ---- formats
-@@ -185,6 +197,8 @@
+@@ -185,6 +198,8 @@
      uint32_t w, h, d;   // d: 3D slices, laid side by side in the PNG
      char name[160];
  } Job;
@@ -40,7 +41,7 @@
  
  // Distinct raw texel values among rows [y0, y1) of every slice.
  static uint64_t distinct(const Job *j, uint32_t y0, uint32_t y1) {
-@@ -221,17 +235,23 @@
+@@ -221,17 +236,23 @@
      uint8_t *out = malloc(n * 4);
      if (!px || !out) rt_fatal("vk_dump: out of memory for %s", j->name);
      float mn[4] = {INFINITY, INFINITY, INFINITY, INFINITY}, mx[4] = {-INFINITY, -INFINITY, -INFINITY, -INFINITY};
@@ -65,7 +66,7 @@
              }
      int mode = mode_of(j->f), grey = j->f->nc == 1;
      float scale = 1, lo = mn[0], range = mx[0] - mn[0];
-@@ -240,9 +260,10 @@
+@@ -240,9 +261,10 @@
          for (int c = 0; c < j->f->nc && c < 3; c++) m = fmaxf(m, fmaxf(fabsf(mx[c]), fabsf(mn[c])));
          scale = 1.f / m;
      }
@@ -79,7 +80,7 @@
              for (int c = 0; c < 3; c++) {
                  float x = o[grey ? 0 : c];
                  if (mode == M_SNORM) x = x * .5f + .5f;
-@@ -255,11 +276,16 @@
+@@ -255,11 +277,16 @@
          }
          char path[600];
          snprintf(path, sizeof path, "%s/%s%s.png", dir, j->name, pass ? "_tm" : "");
@@ -99,7 +100,7 @@
          fprintf(images_f, "%s %ux%ux%u min %g %g %g %g max %g %g %g %g distinct %llu top-quarter %llu nan %llu\n", j->name,
                  j->w, j->h, j->d, mn[0], mn[1], mn[2], mn[3], mx[0], mx[1], mx[2], mx[3], (unsigned long long)all,
                  (unsigned long long)top, (unsigned long long)nans);
-@@ -270,14 +296,28 @@
+@@ -270,14 +297,28 @@
      free(px);
  }
  
@@ -133,7 +134,16 @@
  }
  
  // ---- recording
-@@ -479,7 +519,7 @@
+@@ -296,7 +337,7 @@
+     else if (aspect != VK_IMAGE_ASPECT_COLOR_BIT) return "stencil only";
+     uint64_t bytes = (uint64_t)w * h * d * f->bytes;
+     uint64_t est = ((uint64_t)h * (1 + 4ull * w * d) + 128) * (mode_of(f) == M_FLOAT ? 2 : 1);
+-    if ((uint64_t)png_bytes + est > PNG_CAP) return "PNG cap reached";
++    if (!key_on && (uint64_t)png_bytes + est > PNG_CAP) return "PNG cap reached";
+     if ((uint64_t)inflight + bytes > INFLIGHT_CAP) return "too many copies in flight";
+     Job *j = calloc(1, sizeof *j);
+     if (!j) rt_fatal("vk_dump: out of memory");
+@@ -479,7 +520,7 @@
      const uint8_t *b = (const uint8_t *)w;
      for (uint64_t i = 0; i < words * 4; i++) h = (h ^ b[i]) * 0x100000001b3ull;
      char path[600];
@@ -142,7 +152,7 @@
      FILE *f = fopen(path, "wb");
      if (f) fwrite(w, 4, (size_t)words, f), fclose(f);
      if (n < 1024) tab[n].s = s, tab[n].h = h, n++;
-@@ -566,6 +606,15 @@
+@@ -566,6 +607,15 @@
                  if (ex->ssbo[st][k].addr)
                      sp(b, " %d=%#llx+%#llx", k, (unsigned long long)ex->ssbo[st][k].addr, (unsigned long long)ex->ssbo[st][k].size);
              sp(b, "\n");
@@ -158,17 +168,28 @@
              continue;
          }
          if (r && bd->kind == GFX_RES_UBO && dump_ubo && r->slot >= 3 && r->slot - 3 < 18) {
-@@ -737,7 +786,8 @@
+@@ -737,7 +787,8 @@
      if (!active()) goto out;
      int n = seq++;
      uint64_t sig = targets_sig(ex);
 -    pass_decide(skip_runs && sig == last_targets);
-+    // f8: only the geometry passes' runs, whose copies would fill the memory; an effect's passes are all wanted
-+    pass_decide(skip_runs && sig == last_targets && (!key_on || ex->color[2].tex));
++    pass_decide(!key_on && skip_runs && sig == last_targets);
++    if (key_on && !pass_skip && ex->color[2].tex) pass_skip = "geometry", copied--;   // their copies would fill the memory
      last_targets = sig;
      fprintf(passes_f, "pass %04d: render pass, draws %d, area %ux%u layers %u, fence %llu, frame %llu\n", n, pass_draws,
              ex->pass_w, ex->pass_h, ex->pass_layers, (unsigned long long)ex->fence, (unsigned long long)frame_now());
-@@ -862,8 +912,142 @@
+@@ -747,7 +798,10 @@
+         snprintf(tag, sizeof tag, "t%d", i);
+         target_line(ex, &ex->color[i], tag, n);
+     }
++    const char *skip = pass_skip;
++    if (key_on && !pass_skip) pass_skip = "depth";
+     if (ex->depth.tex) target_line(ex, &ex->depth, "td", n);
++    pass_skip = skip;
+     for (int i = 0; i < nents; i++) {
+         fprintf(passes_f, "  pipe %d (draws %d): %s", i, ents[i].draws, ents[i].text);
+         free(ents[i].text);
+@@ -862,8 +916,148 @@
  
  static void make_dirs(char *path) { plat_file_mkdir_p(path); }
  
@@ -226,23 +247,29 @@
 +    rt_log("vk_dump: F8 captures a white frame into %s", key_root);
 +}
 +
-+// The share of the frame's picture, its last large colour target, that is white; -1 without one.
-+static float key_white(const char **name) {
-+    for (int i = nheld - 1; i >= 0; i--) {
++// The frame's picture, the large colour target of its last pass: the share of it that is white or nearly, and its mean
++// brightness. -1 without one.
++static float key_white(const char **name, float *mean) {
++    const Job *last = NULL;
++    for (int i = 0; i < nheld; i++) {
 +        const Job *j = held[i];
 +        if (!strstr(j->name, "_t0_") || (uint64_t)j->w * j->h < 1024 * 576 || mode_of(j->f) == M_INT) continue;
-+        uint64_t white = 0, n = 0;
-+        for (uint32_t y = 0; y < j->h; y += 8)
-+            for (uint32_t x = 0; x < j->w; x += 8, n++) {
-+                float o[4];
-+                decode(j->f, j->map + ((uint64_t)y * j->w + x) * j->f->bytes, o);
-+                white += o[0] > .95f && o[1] > .95f && o[2] > .95f;
-+            }
-+        *name = j->name;
-+        return (float)white / (float)n;
++        if (!last || strcmp(j->name, last->name) > 0) last = j;   // "pass_<number>_t0_...", the number padded
 +    }
-+    *name = "no picture";
-+    return -1;
++    *name = "no picture", *mean = 0;
++    if (!last) return -1;
++    *name = last->name;
++    uint64_t white = 0, n = 0;
++    double sum = 0;
++    for (uint32_t y = 0; y < last->h; y += 8)
++        for (uint32_t x = 0; x < last->w; x += 8, n++) {
++            float o[4];
++            decode(last->f, last->map + ((uint64_t)y * last->w + x) * last->f->bytes, o);
++            white += o[0] > .85f && o[1] > .85f && o[2] > .85f;
++            sum += fminf(fmaxf(o[0], 0), 1) + fminf(fmaxf(o[1], 0), 1) + fminf(fmaxf(o[2], 0), 1);
++        }
++    *mean = (float)(sum / (3. * (double)n));
++    return (float)white / (float)n;
 +}
 +
 +static volatile int32_t key_next;
@@ -261,9 +288,9 @@
 +    plat_mutex_unlock(&rec_lock);
 +    vk_sync_finish();   // every copy of the frame is held
 +    const char *name;
-+    float share = key_white(&name);
-+    int white = share > .5f, keep = share >= 0 && (white ? !kept_white : !kept_normal);
-+    fprintf(summary_f, "frame %llu: %.4f white, %d passes, %d images, picture %s%s\n", (unsigned long long)frame, share,
++    float mean, share = key_white(&name, &mean);
++    int white = share > .3f || (kept_normal && mean > key_mean + .2f), keep = share >= 0 && (white ? !kept_white : !kept_normal);
++    fprintf(summary_f, "frame %llu: %.4f white, brightness %.3f, %d passes, %d images, picture %s%s\n", (unsigned long long)frame, share, mean,
 +            passes, nheld, name, keep ? white ? ", kept as white" : ", kept as normal" : "");
 +    fflush(summary_f);
 +    if (keep) {
@@ -283,7 +310,7 @@
 +        snprintf(to, sizeof to, "%s/%s", key_run, white ? "white" : "normal");
 +        if (rename(dir, to)) rt_log("vk_dump: cannot rename %s to %s", dir, to);
 +        if (white) kept_white = 1;
-+        else kept_normal = 1;
++        else kept_normal = 1, key_mean = mean;
 +    }
 +    tries++;
 +    int done = (kept_white && kept_normal) || tries >= WHITE_TRIES || kern_now_ns() - key_t0 > WHITE_NS;
@@ -311,7 +338,7 @@
      if (!e || !*e || !(dump_frame = strtoull(e, NULL, 10))) return;
      const char *lf = cfg_get("TOTK_DUMP_LOG");
      if (lf && *lf) log_from = strtoull(lf, NULL, 10);
-@@ -908,6 +1092,10 @@
+@@ -908,6 +1102,10 @@
  
  void vk_dump_present(uint64_t frame) {
      if (frame != dump_frame) return;

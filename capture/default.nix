@@ -26,6 +26,7 @@ buildFHSEnv (
     pname = "totk-capture";
     inherit version;
     targetPkgs = pkgs: [ pkgs.libdecor ];
+    dieWithParent = false; # Ctrl+C still packs what was captured
     runScript = lib.getExe (writeShellApplication {
       name = "totk-capture";
       runtimeEnv = { inherit source version; };

@@ -29,15 +29,30 @@ fi
 
 cd "$game"
 rm -rf capture
-TOTK_DUMP=f8 ./totk-capture "$@" || true
 
-summaries=(capture/*/summary.txt)
-if [[ -e ${summaries[0]} ]]; then
-    cp logs/totk.log capture/
-    tar -czf ~/totk-capture.tar.gz --exclude='*.spv' capture
-    echo
-    tail -n1 "${summaries[@]}"
-    echo "Saved $HOME/totk-capture.tar.gz"
-else
-    echo "Nothing captured: F8 wasn't pressed while the game's window was in front."
-fi
+# Packs every finished capture straight away, however the game ends
+pack() {
+    local packed=0 finished
+    while sleep 1; do
+        finished=$(cat capture/*/summary.txt 2>/dev/null | grep -c 'frames looked at' || true)
+        if ((finished > packed)); then
+            cp logs/totk.log capture/
+            tar -czf ~/totk-capture.part --exclude='*.spv' capture
+            mv ~/totk-capture.part ~/totk-capture.tar.gz
+            packed=$finished
+            echo "Saved ~/totk-capture.tar.gz: $(tail -qn1 capture/*/summary.txt | tail -n1)"
+        fi
+        if [[ -e capture/ended ]]; then
+            break
+        fi
+    done
+    if ((packed == 0)); then
+        echo "Nothing captured: press F8 while the game's window is in front, and wait."
+    fi
+}
+pack &
+
+TOTK_DUMP=f8 ./totk-capture "$@" || true
+mkdir -p capture
+touch capture/ended
+wait
