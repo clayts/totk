@@ -7,8 +7,12 @@
     { nixpkgs, ... }:
     let
       system = "x86_64-linux";
+      inherit (nixpkgs.legacyPackages.${system}) callPackage;
     in
     {
-      packages.${system}.default = nixpkgs.legacyPackages.${system}.callPackage ./package.nix { };
+      packages.${system} = {
+        default = callPackage ./package.nix { };
+        capture = callPackage ./capture { };
+      };
     };
 }
