@@ -18,6 +18,10 @@ and `inputs.totk.packages.x86_64-linux.default` to `home.packages` or
 `environment.systemPackages`. Or try it with
 `nix run github:clayts/totk`.
 
+If the screen flickers white at sunset, which happens on some Intel graphics, leave
+out the sun's lens flare with
+`inputs.totk.packages.x86_64-linux.default.override { lensFlare = false; }`.
+
 ## Use
 
 Start Tears of the Kingdom from the apps, or run `totk`. The first start asks for

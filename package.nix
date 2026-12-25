@@ -7,6 +7,9 @@
   util-linux,
   writeShellApplication,
   zenity,
+  # On some Intel graphics the sun's lens flare turns the screen white in random
+  # frames at sunset, as its strength, at most 1, comes out as 12.5
+  lensFlare ? true,
 }:
 let
   version = "0.5.4";
@@ -40,8 +43,8 @@ buildFHSEnv (
       runtimeEnv = {
         inherit installer version;
         build = ./build.py;
-        # Leaves out the sun's lens flare, which on Intel graphics turns the screen
-        # white in random frames at sunset: its strength, at most 1, comes out as 12.5
+      }
+      // lib.optionalAttrs (!lensFlare) {
         TOTK_SKIP_VS = "1a385fe0f60375f8,d59bd88ee7ad24ae,7c8080345cf6e5e7";
       };
       runtimeInputs = [
