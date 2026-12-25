@@ -12,7 +12,6 @@
     {
       packages.${system} = {
         default = callPackage ./package.nix { };
-        sunset = callPackage ./sunset { };
       };
     };
 }
